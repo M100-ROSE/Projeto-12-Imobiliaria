@@ -1,10 +1,10 @@
-# Sistema de Gestão Imobiliária - Projeto 12
+﻿# Sistema de Gestão Imobiliária - Projeto 12
 
 ## Descrição
 Sistema completo para gestão imobiliária com módulos de **Imóveis, Clientes, Contratos e Visitas**.
 
 ## Tecnologias
-- **Frontend:** React 18 + Bootstrap 5
+- **Frontend:** React 18 + CSS próprio
 - **Backend:** Node.js + Express + MongoDB (Mongoose)
 - **API:** RESTful com JWT
 - **Testes:** Jest + Supertest
