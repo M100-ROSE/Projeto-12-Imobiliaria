@@ -1,75 +1,28 @@
 const config = {
-  "appName": "Imobiliária",
-  "description": "Gestão Imobiliária — imóveis, clientes, contratos e visitas.",
-  "tagline": "Gestão imobiliária",
-  "resource": {
-    "route": "/clientes",
-    "listPath": "/api/clients",
-    "label": "Clientes",
-    "subtitle": "Clientes e leads",
-    "fields": [
-      {
-        "name": "name",
-        "label": "Nome",
-        "required": true
-      },
-      {
-        "name": "email",
-        "label": "E-mail"
-      },
-      {
-        "name": "phone",
-        "label": "Telefone",
-        "required": true
-      },
-      {
-        "name": "type",
-        "label": "Tipo",
-        "type": "select",
-        "options": [
-          "comprador",
-          "locatario",
-          "vendedor",
-          "proprietario"
-        ],
-        "default": "comprador"
-      }
+  appName: "Imobiliária",
+  description: "Imobiliária — imóveis, visitas e cálculo de comissão.",
+  tagline: "Negócios imobiliários",
+  resource: {
+    route: "/imoveis",
+    listPath: "/api/imoveis",
+    label: "Imóveis",
+    subtitle: "Catálogo de imóveis",
+    fields: [
+      { name: "titulo", label: "Título", required: true },
+      { name: "tipo", label: "Tipo", required: true },
+      { name: "valor", label: "Valor (R$)", type: "number" },
+      { name: "cidade", label: "Cidade" }
     ],
-    "columns": [
-      {
-        "key": "name",
-        "label": "Nome"
-      },
-      {
-        "key": "email",
-        "label": "E-mail"
-      },
-      {
-        "key": "phone",
-        "label": "Telefone"
-      },
-      {
-        "key": "type",
-        "label": "Tipo"
-      },
-      {
-        "key": "status",
-        "label": "Status"
-      }
+    columns: [
+      { key: "titulo", label: "Título" },
+      { key: "tipo", label: "Tipo" },
+      { key: "valor", label: "Valor" },
+      { key: "cidade", label: "Cidade" }
+    ],
+    cards: [
+      { label: "Módulos", value: "3", hint: "Imóveis, visitas, comissões" },
+      { label: "Diferencial", value: "Comissão", hint: "cálculo automático de comissão" }
     ]
-  },
-  "dashboardCards": [
-    {
-      "label": "Módulos",
-      "value": "4",
-      "hint": "Imóveis, clientes, contratos, visitas"
-    },
-    {
-      "label": "API",
-      "value": "REST",
-      "hint": "JWT + MongoDB"
-    }
-  ]
+  }
 };
-
 export default config;

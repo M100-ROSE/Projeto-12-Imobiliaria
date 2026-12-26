@@ -1,7 +1,7 @@
 {
-  "name": "erp-system",
+  "name": "projeto-12-imobiliaria-backend",
   "version": "1.0.0",
-  "description": "Sistema de gestão empresarial - Estoque, vendas, financeiro e relatórios",
+  "description": "Imobiliária — imóveis, visitas e cálculo de comissão.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -9,19 +9,18 @@
     "test": "jest --verbose"
   },
   "dependencies": {
-    "express": "^4.18.2",
+    "fastify": "^4.25.0",
+    "@fastify/cors": "^8.4.0",
+    "@fastify/helmet": "^11.1.0",
     "mongoose": "^8.0.0",
-    "bcryptjs": "^2.4.3",
-    "jsonwebtoken": "^9.0.2",
-    "cors": "^2.8.5",
     "dotenv": "^16.3.1",
-    "helmet": "^7.0.0",
-    "morgan": "^1.10.0"
+    "jsonwebtoken": "^9.0.2",
+    "bcryptjs": "^2.4.3",
+    "express": "^4.18.2"
   },
   "devDependencies": {
     "jest": "^29.7.0",
-    "supertest": "^6.3.3",
     "nodemon": "^3.0.2",
-    "eslint": "^8.52.0"
+    "supertest": "^6.3.3"
   }
 }

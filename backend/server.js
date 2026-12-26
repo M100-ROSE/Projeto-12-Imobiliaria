@@ -1,49 +1,20 @@
-require('dotenv').config();
-const express = require('express');
-const cors = require('cors');
-const helmet = require('helmet');
-const morgan = require('morgan');
+const fastify = require('fastify')({ logger: true });
+const cors = require('@fastify/cors');
+const helmet = require('@fastify/helmet');
 const mongoose = require('mongoose');
-
-const app = express();
 const PORT = process.env.PORT || 5000;
-
-// Middleware
-app.use(helmet());
-app.use(cors());
-app.use(morgan('dev'));
-app.use(express.json());
-
-// Conexão com banco de dados
-mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/imobiliaria_db')
-  .then(() => console.log('✅ Conectado ao MongoDB'))
-  .catch((err) => console.error('❌ Erro ao conectar ao MongoDB:', err));
-
-// Rotas
-app.use('/api/auth', require('./src/routes/auth'));
-app.use('/api/estoque', require('./src/routes/estoque'));
-app.use('/api/vendas', require('./src/routes/vendas'));
-app.use('/api/financeiro', require('./src/routes/financeiro'));
-app.use('/api/relatorios', require('./src/routes/relatorios'));
-app.use('/api/usuarios', require('./src/routes/usuarios'));
-app.use('/api/properties', require('./src/routes/properties'));
-app.use('/api/clients', require('./src/routes/clients'));
-app.use('/api/contracts', require('./src/routes/contracts'));
-app.use('/api/visits', require('./src/routes/visits'));
-
-// Rota de saúde
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'online', timestamp: new Date().toISOString() });
+fastify.register(cors);
+fastify.register(helmet);
+fastify.get('/api/health', async (req, reply) => {
+  return { status: 'online', service: 'Imobiliária', timestamp: new Date().toISOString() };
 });
-
-// Tratamento de erro
-app.use((err, req, res, next) => {
-  console.error(err.stack);
-  res.status(500).json({ error: 'Erro interno do servidor' });
-});
-
-app.listen(PORT, () => {
-  console.log(`🚀 Servidor rodando na porta ${PORT}`);
-});
-
-module.exports = app;
+fastify.register(require('./src/routes/imoveis'), { prefix: '/api/imoveis' });
+const start = async () => {
+  try {
+    await mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/imobiliaria_db');
+    await fastify.listen({ port: PORT, host: '0.0.0.0' });
+    console.log('Servidor rodando na porta ' + PORT);
+  } catch (err) { fastify.log.error(err); process.exit(1); }
+};
+start();
+module.exports = fastify;
