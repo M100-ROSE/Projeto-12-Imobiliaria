@@ -5,9 +5,9 @@ Sistema completo para gestão imobiliária com módulos de **Imóveis, Clientes,
 
 ## Tecnologias
 - **Frontend:** React 18 + CSS próprio
-- **Backend:** Node.js + Express + MongoDB (Mongoose)
+- **Backend:** Node.js + Fastify + MongoDB (Mongoose)
 - **API:** RESTful com JWT
-- **Testes:** Jest + Supertest
+- **Testes:** Jest
 
 ## Estrutura do Projeto
 ```

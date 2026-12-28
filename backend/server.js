@@ -1,3 +1,4 @@
+require('dotenv').config();
 const fastify = require('fastify')({ logger: true });
 const cors = require('@fastify/cors');
 const helmet = require('@fastify/helmet');
@@ -8,7 +9,6 @@ fastify.register(helmet);
 fastify.get('/api/health', async (req, reply) => {
   return { status: 'online', service: 'Imobiliária', timestamp: new Date().toISOString() };
 });
-fastify.register(require('./src/routes/imoveis'), { prefix: '/api/imoveis' });
 const start = async () => {
   try {
     await mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/imobiliaria_db');
