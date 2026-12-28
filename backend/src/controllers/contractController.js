@@ -1,54 +1,104 @@
 const Contract = require('../models/contractModel');
+const { isValidObjectId, handleError } = require('../utils/http');
 
-exports.getAll = async (req, res) => {
+const CONTRACT_FIELDS = [
+  'property',
+  'client',
+  'type',
+  'startDate',
+  'endDate',
+  'value',
+  'dueDay',
+  'deposit',
+  'status',
+  'signedAt',
+  'terminatedAt',
+  'documents',
+];
+
+function pick(source, fields) {
+  const result = {};
+  fields.forEach((field) => {
+    if (source && source[field] !== undefined) {
+      result[field] = source[field];
+    }
+  });
+  return result;
+}
+
+exports.getAll = async (request, reply) => {
   try {
-    const { status, type } = req.query;
-    let query = {};
+    const { status, type } = request.query || {};
+    const query = {};
     if (status) query.status = status;
     if (type) query.type = type;
-    const contracts = await Contract.find(query).sort({ createdAt: -1 });
-    res.json(contracts);
+    const contracts = await Contract.find(query)
+      .populate('property', 'title address')
+      .populate('client', 'name email phone')
+      .sort({ createdAt: -1 });
+    return contracts;
   } catch (error) {
-    res.status(500).json({ error: 'Erro ao listar contratos' });
+    return handleError(reply, error, 'Erro ao listar contratos');
   }
 };
 
-exports.getById = async (req, res) => {
+exports.getById = async (request, reply) => {
   try {
-    const contract = await Contract.findById(req.params.id);
-    if (!contract) return res.status(404).json({ error: 'Contrato não encontrado' });
-    res.json(contract);
+    const { id } = request.params;
+    if (!isValidObjectId(id)) {
+      return reply.code(400).send({ error: 'ID inválido' });
+    }
+    const contract = await Contract.findById(id)
+      .populate('property', 'title address')
+      .populate('client', 'name email phone');
+    if (!contract) return reply.code(404).send({ error: 'Contrato não encontrado' });
+    return contract;
   } catch (error) {
-    res.status(500).json({ error: 'Erro ao buscar contrato' });
+    return handleError(reply, error, 'Erro ao buscar contrato');
   }
 };
 
-exports.create = async (req, res) => {
+exports.create = async (request, reply) => {
   try {
-    const contract = new Contract({ ...req.body, createdBy: req.user?.id });
+    const contract = new Contract({
+      ...pick(request.body, CONTRACT_FIELDS),
+      createdBy: request.user.id,
+    });
     const saved = await contract.save();
-    res.status(201).json(saved);
+    return reply.code(201).send(saved);
   } catch (error) {
-    res.status(400).json({ error: error.message });
+    return handleError(reply, error, 'Erro ao criar contrato');
   }
 };
 
-exports.update = async (req, res) => {
+exports.update = async (request, reply) => {
   try {
-    const contract = await Contract.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
-    if (!contract) return res.status(404).json({ error: 'Contrato não encontrado' });
-    res.json(contract);
+    const { id } = request.params;
+    if (!isValidObjectId(id)) {
+      return reply.code(400).send({ error: 'ID inválido' });
+    }
+    const contract = await Contract.findByIdAndUpdate(
+      id,
+      pick(request.body, CONTRACT_FIELDS),
+      { new: true, runValidators: true }
+    );
+    if (!contract) return reply.code(404).send({ error: 'Contrato não encontrado' });
+    return contract;
   } catch (error) {
-    res.status(400).json({ error: error.message });
+    return handleError(reply, error, 'Erro ao atualizar contrato');
   }
 };
 
-exports.remove = async (req, res) => {
+exports.remove = async (request, reply) => {
   try {
-    const contract = await Contract.findByIdAndDelete(req.params.id);
-    if (!contract) return res.status(404).json({ error: 'Contrato não encontrado' });
-    res.json({ message: 'Contrato removido com sucesso' });
+    const { id } = request.params;
+    if (!isValidObjectId(id)) {
+      return reply.code(400).send({ error: 'ID inválido' });
+    }
+    const contract = await Contract.findByIdAndDelete(id);
+    if (!contract) return reply.code(404).send({ error: 'Contrato não encontrado' });
+    return { message: 'Contrato removido com sucesso' };
   } catch (error) {
-    res.status(500).json({ error: 'Erro ao remover contrato' });
+    return handleError(reply, error, 'Erro ao remover contrato');
   }
 };

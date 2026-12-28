@@ -1,56 +1,107 @@
 const Property = require('../models/propertyModel');
+const { isValidObjectId, handleError, escapeRegExp } = require('../utils/http');
 
-exports.getAll = async (req, res) => {
+const PROPERTY_FIELDS = [
+  'title',
+  'description',
+  'type',
+  'status',
+  'address',
+  'bedrooms',
+  'bathrooms',
+  'suites',
+  'parkingSpaces',
+  'area',
+  'salePrice',
+  'rentPrice',
+  'iptu',
+  'condoFee',
+  'features',
+  'images',
+  'owner',
+  'active',
+];
+
+function pick(source, fields) {
+  const result = {};
+  fields.forEach((field) => {
+    if (source && source[field] !== undefined) {
+      result[field] = source[field];
+    }
+  });
+  return result;
+}
+
+exports.getAll = async (request, reply) => {
   try {
-    const { status, type, city, active } = req.query;
-    let query = {};
+    const { status, type, city, active } = request.query || {};
+    const query = {};
     if (status) query.status = status;
     if (type) query.type = type;
-    if (city) query['address.city'] = new RegExp(city, 'i');
+    if (city) query['address.city'] = new RegExp(escapeRegExp(city), 'i');
     if (active !== undefined) query.active = active === 'true';
     const properties = await Property.find(query).sort({ createdAt: -1 });
-    res.json(properties);
+    return properties;
   } catch (error) {
-    res.status(500).json({ error: 'Erro ao listar imóveis' });
+    return handleError(reply, error, 'Erro ao listar imóveis');
   }
 };
 
-exports.getById = async (req, res) => {
+exports.getById = async (request, reply) => {
   try {
-    const property = await Property.findById(req.params.id);
-    if (!property) return res.status(404).json({ error: 'Imóvel não encontrado' });
-    res.json(property);
+    const { id } = request.params;
+    if (!isValidObjectId(id)) {
+      return reply.code(400).send({ error: 'ID inválido' });
+    }
+    const property = await Property.findById(id);
+    if (!property) return reply.code(404).send({ error: 'Imóvel não encontrado' });
+    return property;
   } catch (error) {
-    res.status(500).json({ error: 'Erro ao buscar imóvel' });
+    return handleError(reply, error, 'Erro ao buscar imóvel');
   }
 };
 
-exports.create = async (req, res) => {
+exports.create = async (request, reply) => {
   try {
-    const property = new Property({ ...req.body, createdBy: req.user?.id });
+    const property = new Property({
+      ...pick(request.body, PROPERTY_FIELDS),
+      createdBy: request.user.id,
+    });
     const saved = await property.save();
-    res.status(201).json(saved);
+    return reply.code(201).send(saved);
   } catch (error) {
-    res.status(400).json({ error: error.message });
+    return handleError(reply, error, 'Erro ao criar imóvel');
   }
 };
 
-exports.update = async (req, res) => {
+exports.update = async (request, reply) => {
   try {
-    const property = await Property.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
-    if (!property) return res.status(404).json({ error: 'Imóvel não encontrado' });
-    res.json(property);
+    const { id } = request.params;
+    if (!isValidObjectId(id)) {
+      return reply.code(400).send({ error: 'ID inválido' });
+    }
+    const property = await Property.findByIdAndUpdate(
+      id,
+      pick(request.body, PROPERTY_FIELDS),
+      { new: true, runValidators: true }
+    );
+    if (!property) return reply.code(404).send({ error: 'Imóvel não encontrado' });
+    return property;
   } catch (error) {
-    res.status(400).json({ error: error.message });
+    return handleError(reply, error, 'Erro ao atualizar imóvel');
   }
 };
 
-exports.remove = async (req, res) => {
+exports.remove = async (request, reply) => {
   try {
-    const property = await Property.findByIdAndDelete(req.params.id);
-    if (!property) return res.status(404).json({ error: 'Imóvel não encontrado' });
-    res.json({ message: 'Imóvel removido com sucesso' });
+    const { id } = request.params;
+    if (!isValidObjectId(id)) {
+      return reply.code(400).send({ error: 'ID inválido' });
+    }
+    const property = await Property.findByIdAndDelete(id);
+    if (!property) return reply.code(404).send({ error: 'Imóvel não encontrado' });
+    return { message: 'Imóvel removido com sucesso' };
   } catch (error) {
-    res.status(500).json({ error: 'Erro ao remover imóvel' });
+    return handleError(reply, error, 'Erro ao remover imóvel');
   }
 };

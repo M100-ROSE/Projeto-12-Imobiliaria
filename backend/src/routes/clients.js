@@ -1,12 +1,11 @@
-const express = require('express');
-const router = express.Router();
-const { getAll, getById, create, update, remove } = require('../controllers/clientController');
+const clientController = require('../controllers/clientController');
 const authMiddleware = require('../middleware/auth');
 
-router.get('/', authMiddleware, getAll);
-router.get('/:id', authMiddleware, getById);
-router.post('/', authMiddleware, create);
-router.put('/:id', authMiddleware, update);
-router.delete('/:id', authMiddleware, remove);
-
-module.exports = router;
+module.exports = async function clientRoutes(fastify) {
+  const options = { preHandler: authMiddleware };
+  fastify.get('/', options, clientController.getAll);
+  fastify.get('/:id', options, clientController.getById);
+  fastify.post('/', options, clientController.create);
+  fastify.put('/:id', options, clientController.update);
+  fastify.delete('/:id', options, clientController.remove);
+};

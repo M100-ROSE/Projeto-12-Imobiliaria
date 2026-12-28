@@ -1,13 +1,12 @@
-const express = require('express');
-const router = express.Router();
-const { getAll, getById, create, update, remove, updateStock } = require('../controllers/estoqueController');
+const estoqueController = require('../controllers/estoqueController');
 const authMiddleware = require('../middleware/auth');
 
-router.get('/', authMiddleware, getAll);
-router.get('/:id', authMiddleware, getById);
-router.post('/', authMiddleware, create);
-router.put('/:id', authMiddleware, update);
-router.delete('/:id', authMiddleware, remove);
-router.put('/:id/stock', authMiddleware, updateStock);
-
-module.exports = router;
+module.exports = async function estoqueRoutes(fastify) {
+  const options = { preHandler: authMiddleware };
+  fastify.get('/', options, estoqueController.getAll);
+  fastify.get('/:id', options, estoqueController.getById);
+  fastify.post('/', options, estoqueController.create);
+  fastify.put('/:id', options, estoqueController.update);
+  fastify.delete('/:id', options, estoqueController.remove);
+  fastify.put('/:id/stock', options, estoqueController.updateStock);
+};
