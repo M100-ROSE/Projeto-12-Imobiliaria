@@ -1,8 +1,13 @@
-const express = require('express');
-const router = express.Router();
 const authController = require('../controllers/authController');
+const authMiddleware = require('../middleware/auth');
+const { requireRole } = require('../middleware/roles');
 
-router.post('/register', authController.register);
-router.post('/login', authController.login);
+module.exports = async function authRoutes(fastify) {
+  fastify.post('/register', authController.register);
+  fastify.post('/login', authController.login);
 
-module.exports = router;
+  // Gerenciamento de papéis exclusivo de administradores.
+  const adminOnly = { preHandler: [authMiddleware, requireRole('admin')] };
+  fastify.get('/users', adminOnly, authController.listUsers);
+  fastify.put('/users/:id/role', adminOnly, authController.updateUserRole);
+};

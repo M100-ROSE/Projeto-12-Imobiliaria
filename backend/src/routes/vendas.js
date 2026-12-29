@@ -1,3 +1,3 @@
-const express = require('express');
-const router = express.Router();
-module.exports = router;
+module.exports = async function vendasRoutes() {
+  // Rotas de vendas ainda não implementadas.
+};

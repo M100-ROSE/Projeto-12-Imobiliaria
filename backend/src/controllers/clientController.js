@@ -1,55 +1,97 @@
 const Client = require('../models/clientModel');
+const { isValidObjectId, handleError } = require('../utils/http');
 
-exports.getAll = async (req, res) => {
+const CLIENT_FIELDS = [
+  'name',
+  'email',
+  'phone',
+  'document',
+  'type',
+  'status',
+  'preferences',
+  'assignedTo',
+  'observations',
+];
+
+function pick(source, fields) {
+  const result = {};
+  fields.forEach((field) => {
+    if (source && source[field] !== undefined) {
+      result[field] = source[field];
+    }
+  });
+  return result;
+}
+
+exports.getAll = async (request, reply) => {
   try {
-    const { status, type, assignedTo } = req.query;
-    let query = {};
+    const { status, type, assignedTo } = request.query || {};
+    const query = {};
     if (status) query.status = status;
     if (type) query.type = type;
     if (assignedTo) query.assignedTo = assignedTo;
     const clients = await Client.find(query).sort({ createdAt: -1 });
-    res.json(clients);
+    return clients;
   } catch (error) {
-    res.status(500).json({ error: 'Erro ao listar clientes' });
+    return handleError(reply, error, 'Erro ao listar clientes');
   }
 };
 
-exports.getById = async (req, res) => {
+exports.getById = async (request, reply) => {
   try {
-    const client = await Client.findById(req.params.id);
-    if (!client) return res.status(404).json({ error: 'Cliente não encontrado' });
-    res.json(client);
+    const { id } = request.params;
+    if (!isValidObjectId(id)) {
+      return reply.code(400).send({ error: 'ID inválido' });
+    }
+    const client = await Client.findById(id);
+    if (!client) return reply.code(404).send({ error: 'Cliente não encontrado' });
+    return client;
   } catch (error) {
-    res.status(500).json({ error: 'Erro ao buscar cliente' });
+    return handleError(reply, error, 'Erro ao buscar cliente');
   }
 };
 
-exports.create = async (req, res) => {
+exports.create = async (request, reply) => {
   try {
-    const client = new Client({ ...req.body, assignedTo: req.user?.id });
+    const client = new Client({
+      ...pick(request.body, CLIENT_FIELDS),
+      assignedTo: request.user.id,
+    });
     const saved = await client.save();
-    res.status(201).json(saved);
+    return reply.code(201).send(saved);
   } catch (error) {
-    res.status(400).json({ error: error.message });
+    return handleError(reply, error, 'Erro ao criar cliente');
   }
 };
 
-exports.update = async (req, res) => {
+exports.update = async (request, reply) => {
   try {
-    const client = await Client.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
-    if (!client) return res.status(404).json({ error: 'Cliente não encontrado' });
-    res.json(client);
+    const { id } = request.params;
+    if (!isValidObjectId(id)) {
+      return reply.code(400).send({ error: 'ID inválido' });
+    }
+    const client = await Client.findByIdAndUpdate(
+      id,
+      pick(request.body, CLIENT_FIELDS),
+      { new: true, runValidators: true }
+    );
+    if (!client) return reply.code(404).send({ error: 'Cliente não encontrado' });
+    return client;
   } catch (error) {
-    res.status(400).json({ error: error.message });
+    return handleError(reply, error, 'Erro ao atualizar cliente');
   }
 };
 
-exports.remove = async (req, res) => {
+exports.remove = async (request, reply) => {
   try {
-    const client = await Client.findByIdAndDelete(req.params.id);
-    if (!client) return res.status(404).json({ error: 'Cliente não encontrado' });
-    res.json({ message: 'Cliente removido com sucesso' });
+    const { id } = request.params;
+    if (!isValidObjectId(id)) {
+      return reply.code(400).send({ error: 'ID inválido' });
+    }
+    const client = await Client.findByIdAndDelete(id);
+    if (!client) return reply.code(404).send({ error: 'Cliente não encontrado' });
+    return { message: 'Cliente removido com sucesso' };
   } catch (error) {
-    res.status(500).json({ error: 'Erro ao remover cliente' });
+    return handleError(reply, error, 'Erro ao remover cliente');
   }
 };

@@ -1,13 +1,15 @@
-const express = require('express');
-const router = express.Router();
-const { getAll, getById, create, update, remove, updateStock } = require('../controllers/estoqueController');
+const estoqueController = require('../controllers/estoqueController');
 const authMiddleware = require('../middleware/auth');
+const { requireRole } = require('../middleware/roles');
 
-router.get('/', authMiddleware, getAll);
-router.get('/:id', authMiddleware, getById);
-router.post('/', authMiddleware, create);
-router.put('/:id', authMiddleware, update);
-router.delete('/:id', authMiddleware, remove);
-router.put('/:id/stock', authMiddleware, updateStock);
-
-module.exports = router;
+module.exports = async function estoqueRoutes(fastify) {
+  const canRead = { preHandler: [authMiddleware, requireRole('admin', 'gerente', 'funcionario')] };
+  const canWrite = { preHandler: [authMiddleware, requireRole('admin', 'gerente')] };
+  const canDelete = { preHandler: [authMiddleware, requireRole('admin')] };
+  fastify.get('/', canRead, estoqueController.getAll);
+  fastify.get('/:id', canRead, estoqueController.getById);
+  fastify.post('/', canWrite, estoqueController.create);
+  fastify.put('/:id', canWrite, estoqueController.update);
+  fastify.delete('/:id', canDelete, estoqueController.remove);
+  fastify.put('/:id/stock', canWrite, estoqueController.updateStock);
+};
