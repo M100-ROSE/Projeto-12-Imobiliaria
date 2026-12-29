@@ -2,7 +2,8 @@
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const { getJwtSecret } = require('../utils/jwtSecret');
-const { handleError } = require('../utils/http');
+const { handleError, isValidObjectId } = require('../utils/http');
+const { ROLES } = require('../middleware/roles');
 
 function signToken(user) {
   return jwt.sign(
@@ -53,7 +54,7 @@ exports.login = async (request, reply) => {
 
 exports.register = async (request, reply) => {
   try {
-    const { name, email, password, role } = request.body || {};
+    const { name, email, password } = request.body || {};
 
     if (!name || !email || !password) {
       return reply.code(400).send({ error: 'Nome, e-mail e senha são obrigatórios' });
@@ -76,7 +77,8 @@ exports.register = async (request, reply) => {
       name,
       email: normalizedEmail,
       password: hashedPassword,
-      role: role || 'funcionario',
+      // Cadastro público sempre cria o usuário com o papel de menor acesso.
+      role: 'cliente',
     });
 
     await user.save();
@@ -90,5 +92,34 @@ exports.register = async (request, reply) => {
       return reply.code(500).send({ error: error.message });
     }
     return handleError(reply, error, 'Erro interno do servidor');
+  }
+};
+
+exports.listUsers = async (request, reply) => {
+  try {
+    const users = await User.find({}).select('-password').sort({ createdAt: 1 });
+    return reply.send(users);
+  } catch (error) {
+    return handleError(reply, error, 'Erro ao listar usuários');
+  }
+};
+
+exports.updateUserRole = async (request, reply) => {
+  try {
+    const { id } = request.params;
+    const { role } = request.body || {};
+    if (!isValidObjectId(id)) {
+      return reply.code(400).send({ error: 'ID inválido' });
+    }
+    if (!ROLES.includes(role)) {
+      return reply.code(400).send({ error: 'Papel inválido' });
+    }
+    const user = await User.findByIdAndUpdate(id, { role }, { new: true, runValidators: true }).select('-password');
+    if (!user) {
+      return reply.code(404).send({ error: 'Usuário não encontrado' });
+    }
+    return reply.send(publicUser(user));
+  } catch (error) {
+    return handleError(reply, error, 'Erro ao atualizar papel do usuário');
   }
 };

@@ -2,6 +2,8 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const Client = require('../src/models/clientModel');
+
+jest.setTimeout(120000);
 const packageJson = require('../package.json');
 
 const src = path.join(__dirname, '..', 'src');
@@ -74,12 +76,13 @@ describe('Imobiliária - estrutura do domínio', () => {
   });
 });
 
-const describeIntegration = process.env.MONGO_URI ? describe : describe.skip;
-
-describeIntegration('Imobiliária - API com MongoDB', () => {
+describe('Imobiliária - API com MongoDB', () => {
   const mongoose = require('mongoose');
   const { buildServer, connectDb } = require('../server');
+  const { createAdmin } = require('../scripts/create-admin');
+  const { startMongo } = require('./helpers/mongo');
 
+  let mongo;
   let app;
   let token;
   let userId;
@@ -126,15 +129,25 @@ describeIntegration('Imobiliária - API com MongoDB', () => {
   beforeAll(async () => {
     process.env.JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(32).toString('hex');
     process.env.NODE_ENV = 'test';
-    await connectDb(process.env.MONGO_URI);
+    mongo = await startMongo();
+    await connectDb(mongo.uri);
     await mongoose.connection.dropDatabase();
+    await createAdmin({ name: 'Admin Teste', email: 'admin@teste.com', password: 'senha123' });
     app = await buildServer();
     await app.ready();
+    const login = await request('POST', '/api/auth/login', {
+      authToken: null,
+      payload: { email: 'admin@teste.com', password: 'senha123' },
+    });
+    expect(login.statusCode).toBe(200);
+    token = login.result.token;
+    userId = login.result.user.id;
   });
 
   afterAll(async () => {
     if (app) await app.close();
     await mongoose.disconnect();
+    if (mongo) await mongo.stop();
   });
 
   it('responde health e protege rotas autenticadas', async () => {
@@ -164,8 +177,7 @@ describeIntegration('Imobiliária - API com MongoDB', () => {
     });
     expect(registered.statusCode).toBe(201);
     expect(registered.result.token).toBeTruthy();
-    token = registered.result.token;
-    userId = registered.result.user.id;
+    expect(registered.result.user.role).toBe('cliente');
 
     const duplicate = await request('POST', '/api/auth/register', {
       authToken: null,
@@ -185,6 +197,50 @@ describeIntegration('Imobiliária - API com MongoDB', () => {
     });
     expect(login.statusCode).toBe(200);
     expect(login.result.token).toBeTruthy();
+  });
+
+  it('nega acesso por papel e só admin altera papéis', async () => {
+    const registered = await request('POST', '/api/auth/register', {
+      authToken: null,
+      payload: {
+        name: 'Cliente Invasor',
+        email: 'invasor@teste.com',
+        password: 'senha123',
+        role: 'admin',
+      },
+    });
+    expect(registered.statusCode).toBe(201);
+    expect(registered.result.user.role).toBe('cliente');
+    const clienteToken = registered.result.token;
+    const clienteId = registered.result.user.id;
+
+    expect((await request('GET', '/api/imoveis', { authToken: clienteToken })).statusCode).toBe(200);
+    for (const url of ['/api/clientes', '/api/contratos', '/api/visitas', '/api/estoque']) {
+      expect((await request('GET', url, { authToken: clienteToken })).statusCode).toBe(403);
+    }
+    const blockedCreate = await request('POST', '/api/imoveis', {
+      authToken: clienteToken,
+      payload: {
+        title: 'Bloqueado',
+        description: 'Não deve criar',
+        type: 'casa',
+        address: { city: 'Curitiba', state: 'PR', street: 'Rua X' },
+        salePrice: 100000,
+      },
+    });
+    expect(blockedCreate.statusCode).toBe(403);
+
+    const selfPromote = await request('PUT', `/api/auth/users/${clienteId}/role`, {
+      authToken: clienteToken,
+      payload: { role: 'admin' },
+    });
+    expect(selfPromote.statusCode).toBe(403);
+
+    const adminPromote = await request('PUT', `/api/auth/users/${clienteId}/role`, {
+      payload: { role: 'funcionario' },
+    });
+    expect(adminPromote.statusCode).toBe(200);
+    expect(adminPromote.result.role).toBe('funcionario');
   });
 
   it('executa CRUD de imóveis', async () => {
